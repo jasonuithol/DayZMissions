@@ -30,6 +30,7 @@ class Spawner
 		}
 
 		vehicle.SetOrientation(Vector(heading, 0, 0));
+		vehicle.SetLifetimeMax(LIFETIME); // CE resets the lifetime to this when anything is attached or stowed, not to types.xml (3 s for vanilla cars)
 		vehicle.SetLifetime(LIFETIME);
 
 		foreach (string attachment : attachments)

@@ -28,6 +28,7 @@ class CarFactory: VehicleFactory
 			return null;
 		}
 		car.SetOrientation(Vector(heading, 0, 0));
+		car.SetLifetimeMax(Spawner.LIFETIME); // what CE resets it to when anything is attached or stowed (types.xml says 3 s for vanilla cars)
 		car.SetLifetime(Spawner.LIFETIME);
 		car.OnDebugSpawn();
 		Refill(car);
@@ -117,6 +118,12 @@ void main()
 	}
 }
 
+// just the name out of one of Expansion's mission files
+class AirdropMissionName
+{
+	string MissionName;
+}
+
 class CustomMission: MissionServer
 {
 	static const int MAX_CARS = 240; // to keep the server load sane
@@ -150,7 +157,147 @@ class CustomMission: MissionServer
 		if (GetGame().CommandlineGetParam("missiontest", value))
 			GetGame().GetCallQueue(CALL_CATEGORY_GAMEPLAY).CallLater(TestReport, 5000, true);
 		else
+		{
 			GetGame().GetCallQueue(CALL_CATEGORY_GAMEPLAY).CallLater(Census, 600000, true);
+			GetGame().GetCallQueue(CALL_CATEGORY_GAMEPLAY).CallLater(WatchVehicles, VEHICLE_WATCH_MS, true);
+			GetGame().GetCallQueue(CALL_CATEGORY_GAMEPLAY).CallLater(Airdrop, AIRDROP_INTERVAL_MS, true);
+		}
+	}
+
+	// Temporary (2026-11-13): who is deleting vehicles? Twenty vanilla cars vanished in ten
+	// minutes with nothing in the logs. Every VEHICLE_WATCH_MS the car list is compared with the
+	// last look, and each car or truck that has gone is logged as it was last seen: where, its
+	// health, what it carried, and how far the nearest player was. (A mission script can't mod
+	// CarScript to catch the deletion itself.)
+	static const int VEHICLE_WATCH_MS = 5000;
+	protected ref array<EntityAI> m_Watched = new array<EntityAI>();
+	protected ref array<string> m_WatchedInfo = new array<string>();
+
+	void WatchVehicles()
+	{
+		for (int i = 0; i < m_Watched.Count(); i++)
+		{
+			if (!m_Watched[i])
+				Print("[VehicleGone] within " + VEHICLE_WATCH_MS / 1000 + " s: " + m_WatchedInfo[i]);
+		}
+		m_Watched.Clear();
+		m_WatchedInfo.Clear();
+		array<Man> players = new array<Man>();
+		GetGame().GetPlayers(players);
+		foreach (EntityAI v : CarFactory.AllVehicles())
+		{
+			if (!v)
+				continue;
+			// Anything attached to a vehicle or put in its cargo resets its lifetime to its
+			// lifetime max, which is the CE's types.xml value (3 s for vanilla cars) unless set:
+			// then the CE deletes it as soon as nobody is near. The max isn't kept over a
+			// restart, so it's put back on every vehicle here.
+			if (v.GetLifetimeMax() < Spawner.LIFETIME)
+				v.SetLifetimeMax(Spawner.LIFETIME);
+			string cargo = "";
+			CargoBase c;
+			if (v.GetInventory())   // not every vehicle has one (the LHD)
+				c = v.GetInventory().GetCargo();
+			if (c)
+			{
+				for (int k = 0; k < c.GetItemCount() && k < 10; k++)
+				{
+					if (c.GetItem(k))
+						cargo += " " + c.GetItem(k).GetType();
+				}
+			}
+			float nearest = -1;
+			foreach (Man p : players)
+			{
+				if (!p)
+					continue;
+				float d = vector.Distance(p.GetPosition(), v.GetPosition());
+				if (nearest < 0 || d < nearest)
+					nearest = d;
+			}
+			m_Watched.Insert(v);
+			m_WatchedInfo.Insert(v.GetType() + " at " + v.GetPosition() + ", health " + v.GetHealth01("", "") + ", ruined " + v.IsRuined() + ", nearest player " + nearest + " m, cargo:" + cargo);
+		}
+	}
+
+	// Everyone who logs in (or respawns) gets a Shipping Crate delivery radio if they haven't one:
+	// the mod only gives new characters one, and the characters from before it came out have
+	// none. Temporary, until the owner says otherwise.
+	static const bool GIVE_DELIVERY_RADIO = true;
+
+	override void InvokeOnConnect(PlayerBase player, PlayerIdentity identity)
+	{
+		super.InvokeOnConnect(player, identity);
+		if (GIVE_DELIVERY_RADIO && player)
+			GiveDeliveryRadio(player, identity);
+	}
+
+	void GiveDeliveryRadio(PlayerBase player, PlayerIdentity identity)
+	{
+		array<EntityAI> items = new array<EntityAI>();
+		player.GetInventory().EnumerateInventory(InventoryTraversalType.PREORDER, items);
+		foreach (EntityAI item : items)
+		{
+			if (item.IsKindOf("SC_DropRadio"))
+				return;
+		}
+		string who = "a player";
+		if (identity)
+			who = identity.GetName();
+		if (player.GetInventory().CreateInInventory("SC_DropRadio"))
+			Print("[Radio] gave " + who + " a delivery radio");
+		else
+			Print("[Radio] no room for a delivery radio on " + who);
+	}
+
+	// While anyone is on, an Expansion airdrop every 10 minutes (Shipping Crate turns each one
+	// into a loaded shipping container on the biggest group of players). Expansion on its own
+	// can't: its missions last 20 min or more, and it runs MaxMissions (1) at a time. So this
+	// starts one of its airdrop missions itself, raising that limit only for the moment it
+	// starts: left raised, Expansion's own scheduler would fill the free slots every 10 s.
+	// Expansion's hourly airdrop still comes whenever no airdrop is running.
+	static const int AIRDROP_INTERVAL_MS = 600000;
+
+	void Airdrop()
+	{
+		array<Man> players = new array<Man>();
+		GetGame().GetPlayers(players);
+		if (players.Count() == 0)
+			return;
+
+		ExpansionMissionModule module = ExpansionMissionModule.s_Instance;
+		if (!module)
+			return;
+
+		// Expansion's airdrop missions for this map, Airdrop_<name>.json; one that isn't running,
+		// from a random start
+		TStringArray files = ExpansionStatic.FindFilesInLocation(EXPANSION_MISSIONS_FOLDER, ".json");
+		array<ExpansionMissionEventAirdrop> idle = new array<ExpansionMissionEventAirdrop>();
+		foreach (string file : files)
+		{
+			if (file.IndexOf("Airdrop_") != 0)
+				continue;
+			AirdropMissionName named;
+			string error;
+			if (!JsonFileLoader<AirdropMissionName>.LoadFile(EXPANSION_MISSIONS_FOLDER + file, named, error) || !named)
+				continue;
+			ExpansionMissionEventAirdrop mission = ExpansionMissionEventAirdrop.Cast(module.FindMission("ExpansionMissionEventAirdrop", named.MissionName));
+			if (mission && !mission.IsRunning())
+				idle.Insert(mission);
+		}
+		if (idle.Count() == 0)
+		{
+			Print("[Airdrop] every airdrop mission is running - skipping this one");
+			return;
+		}
+
+		ExpansionMissionSettings settings = GetExpansionSettings().GetMission();
+		int maxMissions = settings.MaxMissions;
+		settings.MaxMissions = module.GetNumberRunningMissions() + 1;
+		ExpansionMissionEventAirdrop pick = idle.GetRandomElement();
+		bool started = module.StartMission(pick);
+		settings.MaxMissions = maxMissions;
+		Print("[Airdrop] " + players.Count() + " online: started " + pick.MissionName + ": " + started + " (" + module.GetNumberRunningMissions() + " running)");
 	}
 
 	// every 10 minutes: what is on the server, to see what persistence keeps and the economy culls

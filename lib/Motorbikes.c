@@ -39,6 +39,7 @@ class Motorbikes
 		}
 
 		bike.SetOrientation(Vector(heading, 0, 0));
+		bike.SetLifetimeMax(Spawner.LIFETIME);
 		bike.SetLifetime(Spawner.LIFETIME);
 
 		bike.GetInventory().CreateInInventory("HeadlightH7");
