@@ -25,6 +25,8 @@ local @ExplodingHeads
 local @DayZOfOurLives server
 # Expansion vehicles go up into wrecks too (Better Explosions add-on)
 local @BetterExplosions_Expansion
-# Expansion's airdrops arrive as a loaded shipping container on the players (our Shipping Crate;
-# players download it: it draws the falling container)
+# view distances capped while flying (our Flying Without Crash To Desktop; client-side, players download it)
+local @FlyingWithoutCTD
+# deliveries ordered on the orange delivery radio (our Shipping Crate; players download it: it
+# draws the falling container)
 local @ShippingCrate
