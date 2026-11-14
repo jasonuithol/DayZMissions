@@ -16,6 +16,8 @@
 2918418331 @SurvivorAnimations
 3436144357 @VehicleShooting
 local @VehicleShootingAnywhere
+# Vehicle Shooting x Expansion Vehicles: no NULL-pointer errors aiming from a seat or getting out while aiming
+local @VehicleShooting_Expansion
 local @HandCart
 # vehicles blow up properly (vanilla explosives too); Molotov needs it
 local @BetterExplosions
