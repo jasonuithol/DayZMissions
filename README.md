@@ -215,10 +215,21 @@ or every named place on the map with type and position (`-names=1`; the names ar
 
 ## The public server (VPS)
 
-`roles.nasdara` runs on a rented Linux VPS (4 vCPU / 8 GB / 60 GB) as `dayz.service`
-(`MISSION` in `vps.conf` needs the full name: a bare `roles` resolves to Chernarus). The host, server
-name, admin password and ports live in `tools/vps.conf` (git-ignored; see `vps.conf.example`)
-and, on the box, in `/opt/dayz/vps.env`. No join password: the DayZ launcher's password
+One of two **setups** runs on a rented Linux VPS (4 vCPU / 8 GB / 60 GB) as `dayz.service`. A
+setup, `tools/setups/<name>.conf`, is the mission plus the server name and `MOTD` that go with
+it (`MISSION` needs the full name: a bare `roles` resolves to Chernarus):
+
+| Setup | Mission | What |
+|---|---|---|
+| `uber-everything` | `roles.nasdara` | the spawn roles, Expansion vehicles, helicopters, AI and airdrops, Vehicle Shooting and all our mods; persistent |
+| `battle-royale` | `battleroyale.nasdara` | solo rounds from `~/Projects/DayZBattleRoyale` (lobby, shrinking circle, supply drops) |
+
+`SETUP=` in `tools/vps.conf` names the one the VPS runs. `tools/vps_switch.sh` lists them
+and shows which one is live; `tools/vps_switch.sh <setup>` switches (refusing while anyone is on,
+`FORCE=1` to override): it sets `SETUP=` and runs `vps_sync.sh`, which restarts the server on the
+other mission. Each mission keeps its own world (its own `storage_1`), so switching back resumes
+it. The host, admin password and ports live in `tools/vps.conf` (git-ignored; see
+`vps.conf.example`) and, on the box, in `/opt/dayz/vps.env` (with `SETUP` and `MISSION`). No join password: the DayZ launcher's password
 dialog crashes under Proton (`PlatformNotSupportedException`), so a passworded server can't
 be joined through the launcher on Linux at all; use the whitelist if it ever needs closing. Live since 2026-09-25, game port
 2302 and Steam query port 27016 reachable from the internet. It runs at ~7 GB RSS with its 16 mods, whether or
@@ -235,12 +246,13 @@ warns everyone in game at 30, 10, 5 and 1 minutes through BattlEye RCon (`tools/
 only ssh, the game ports and the query port are open) and then does the deed - anyone still on is kicked when the
 server stops. `tools/vps_restart.sh` and `tools/vps_wipe.sh` start the same countdown by
 hand (`-n` skips the warnings, `-c` cancels a running countdown); `tools/vps_players.sh`
-shows who is on. `MOTD` in `vps.conf` (lines separated by `|`) tells players the restart time; it
+shows who is on. The setup's `MOTD` (lines separated by `|`) tells players the restart time; it
 lands in the generated `serverDZ.roles.cfg` as `motd[]` every 5 minutes.
 
 - `tools/vps_sync.sh` ships the stable server, the mission's Workshop mods, this project and
   the signed builds of our mods to `/opt/dayz` (a Steam-library layout, `STEAM=/opt/dayz`) and
-  (re)installs the service; re-run it after any change. `SKIP_INSTALL=1` only ships files;
+  (re)installs the service; re-run it after any change. A mission or mod linked in from another
+  project (`missions/battleroyale.nasdara`) is shipped as the files themselves. `SKIP_INSTALL=1` only ships files;
   `NO_BUILD=1` ships `build/` as it is (a rebuild overwrites PBOs a running local server has open).
   No SteamCMD on the VPS (it can't fetch DayZ's server or Workshop mods anonymously).
 - Logs: `journalctl -u dayz -f`; script log in `/opt/dayz/steamapps/common/DayZServer/profiles/`.

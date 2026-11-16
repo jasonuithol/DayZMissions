@@ -3,7 +3,7 @@
 #   tools/vps_players.sh       prints the count
 #   tools/vps_players.sh -v    also the names, when the server gives them
 source "$(dirname "$0")/common.sh"
-source "$PROJECT_DIR/tools/vps.conf" || exit 1
+load_vps_conf || exit 1
 python3 - "${VPS#*@}" "${QUERY_PORT:-27016}" "$1" <<'PY'
 import socket, sys
 host, port, verbose = sys.argv[1], int(sys.argv[2]), sys.argv[3] == '-v'

@@ -19,6 +19,20 @@ select_game() {
 	esac
 }
 
+# The VPS settings: tools/vps.conf (the box, ports, passwords; git-ignored), then the setup it
+# names (SETUP=, one of tools/setups/*.conf: which mission the public server runs, its name and
+# MOTD). tools/vps_switch.sh changes SETUP.
+load_vps_conf() {
+	local conf="$PROJECT_DIR/tools/vps.conf"
+	[ -f "$conf" ] || { echo "missing $conf - copy tools/vps.conf.example and fill it in" >&2; return 1; }
+	source "$conf"
+	if [ -n "$SETUP" ]; then
+		local setup="$PROJECT_DIR/tools/setups/$SETUP.conf"
+		[ -f "$setup" ] || { echo "vps.conf names SETUP=$SETUP, but there is no $setup" >&2; return 1; }
+		source "$setup"
+	fi
+}
+
 # Missions live in missions/<name>.<terrain>/ e.g. missions/coastbikes.chernarusplus
 resolve_mission() {
 	local name="$1"

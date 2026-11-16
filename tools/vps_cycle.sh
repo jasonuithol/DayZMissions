@@ -2,9 +2,7 @@
 # Behind vps_restart.sh and vps_wipe.sh: runs the VPS's dayz-restart / dayz-wipe service
 # (tools/server_cycle.sh there) in the background, or the immediate form over ssh.
 source "$(dirname "$0")/common.sh"
-CONF="$PROJECT_DIR/tools/vps.conf"
-[ -f "$CONF" ] || { echo "missing $CONF" >&2; exit 1; }
-source "$CONF"
+load_vps_conf || exit 1
 WHAT="${1:?restart|wipe}"; shift
 YES="" NOW="" CANCEL=""
 for arg in "$@"; do

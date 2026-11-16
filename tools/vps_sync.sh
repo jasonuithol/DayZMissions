@@ -10,9 +10,7 @@
 #   /opt/dayz/DayZMissions                           this project
 set -e
 source "$(dirname "$0")/common.sh"
-CONF="$PROJECT_DIR/tools/vps.conf"
-[ -f "$CONF" ] || { echo "missing $CONF - copy tools/vps.conf.example and fill it in" >&2; exit 1; }
-source "$CONF"
+load_vps_conf || exit 1
 resolve_mission "$MISSION"
 [ "$GAME" = stable ] || { echo "the VPS runs the stable server; $MISSION is GAME=$GAME" >&2; exit 1; }
 
@@ -49,7 +47,9 @@ fi
 echo "==> project (with the signed builds of our own mods)"
 # NO_BUILD=1 ships build/ as it is (rebuilding overwrites PBOs a running local server has open)
 [ -n "$NO_BUILD" ] || for m in "$PROJECT_DIR"/mods/*/; do "$PROJECT_DIR/tools/build_mod.py" "$m" "$PROJECT_DIR/build" >/dev/null; done
-$RSYNC --exclude '.git/' --exclude 'tools/vps.conf' "$PROJECT_DIR/" "$VPS:$REMOTE/DayZMissions/"
+# --copy-unsafe-links: a mission or mod that links into another project (missions/battleroyale.nasdara
+# -> ../../DayZBattleRoyale/mission) arrives as the files themselves, not a link to nothing
+$RSYNC --copy-unsafe-links --exclude '.git/' --exclude 'tools/vps.conf' "$PROJECT_DIR/" "$VPS:$REMOTE/DayZMissions/"
 
 ssh "$VPS" "chown -R dayz:dayz $REMOTE"
 
@@ -60,7 +60,7 @@ fi
 
 echo "==> installing the service"
 # the remote shell re-parses the command line, so every value is shell-quoted
-ssh "$VPS" "MISSION=$(printf %q "$MISSION") SERVER_NAME=$(printf %q "$SERVER_NAME") \
+ssh "$VPS" "SETUP=$(printf %q "$SETUP") MISSION=$(printf %q "$MISSION") SERVER_NAME=$(printf %q "$SERVER_NAME") \
 	SERVER_PASSWORD=$(printf %q "$SERVER_PASSWORD") ADMIN_PASSWORD=$(printf %q "$ADMIN_PASSWORD") \
 	GAME_PORT=$(printf %q "$GAME_PORT") QUERY_PORT=$(printf %q "$QUERY_PORT") \
 	MOTD=$(printf %q "$MOTD") TIMEZONE=$(printf %q "$TIMEZONE") \
