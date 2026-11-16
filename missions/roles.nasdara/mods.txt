@@ -1,5 +1,6 @@
 # <workshop id> <@Name>, in load order. Expansion for the helicopters; Vehicle Shooting
-# (which needs Survivor Animations) plus our VehicleShootingAnywhere to fire from any seat.
+# (which needs Survivor Animations); our VehicleShootingAnywhere and its Expansion fix were
+# taken off on 2026-11-14.
 # @HandCart, @BetterExplosions, @Molotov and @ExplodingHeads are our own, built locally and published on the Workshop.
 # Dabs Framework isn't listed as a dependency on Steam, but Expansion Vehicles needs it.
 1559212036 @CF
@@ -15,9 +16,6 @@
 2792984177 @DayZ-Expansion-Missions
 2918418331 @SurvivorAnimations
 3436144357 @VehicleShooting
-local @VehicleShootingAnywhere
-# Vehicle Shooting x Expansion Vehicles: no NULL-pointer errors aiming from a seat or getting out while aiming
-local @VehicleShooting_Expansion
 local @HandCart
 # vehicles blow up properly (vanilla explosives too); Molotov needs it
 local @BetterExplosions

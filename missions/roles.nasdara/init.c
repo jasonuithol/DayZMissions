@@ -136,6 +136,7 @@ class CustomMission: MissionServer
 
 	protected string m_Path; // mission folder, e.g. "./mpmissions/roles.chernarusplus"
 	protected ref VehicleSpots m_Cars;
+	static const bool SPAWN_CARS = false;
 
 	// path is the mission script, "./mpmissions/<mission>/mission.c"; keep its folder
 	void CustomMission(string path)
@@ -147,8 +148,13 @@ class CustomMission: MissionServer
 	{
 		super.OnInit();
 
+		// 2026-11-14: no more cars around the map - every player orders their own on the delivery
+		// radio (Shipping Crate). The cars already on the server stay (persistence).
 		m_Cars = new VehicleSpots("Cars", new CarFactory());
-		m_Cars.Start(m_Path + "/spots.json", MAX_CARS);
+		if (SPAWN_CARS)
+			m_Cars.Start(m_Path + "/spots.json", MAX_CARS);
+		else
+			Print("[Cars] spawning switched off (SPAWN_CARS)");
 
 		// like the cars: not in the first seconds after startup, or they come up empty
 		GetGame().GetCallQueue(CALL_CATEGORY_GAMEPLAY).CallLater(SpawnHelis, VehicleSpots.START_DELAY_MS, false);
@@ -354,7 +360,9 @@ class CustomMission: MissionServer
 		}
 		while (existing + order.Count() < pads.Count())
 			order.Insert(types.GetRandomElement());
-		while (existing + order.Count() > pads.Count())
+		// (with more helicopters on the server than pads - radio deliveries - there's nothing to add;
+		// without the Count check this never ended and froze the server on start)
+		while (order.Count() > 0 && existing + order.Count() > pads.Count())
 			order.Remove(order.Count() - 1);
 		for (int shuffle = order.Count() - 1; shuffle > 0; shuffle--)
 			order.SwapItems(shuffle, Math.RandomInt(0, shuffle + 1));

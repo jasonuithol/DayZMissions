@@ -208,7 +208,7 @@ class CustomMission: MissionServer
 		}
 		while (existing + order.Count() < pads.Count())
 			order.Insert(types.GetRandomElement());
-		while (existing + order.Count() > pads.Count())
+		while (order.Count() > 0 && existing + order.Count() > pads.Count())   // never ends otherwise when there are more helicopters than pads
 			order.Remove(order.Count() - 1);
 		for (int shuffle = order.Count() - 1; shuffle > 0; shuffle--)
 			order.SwapItems(shuffle, Math.RandomInt(0, shuffle + 1));
