@@ -11,17 +11,26 @@
 set -e
 source "$(dirname "$0")/common.sh"
 load_vps_conf || exit 1
-resolve_mission "$MISSION"
-[ "$GAME" = stable ] || { echo "the VPS runs the stable server; $MISSION is GAME=$GAME" >&2; exit 1; }
+# MISSION can list several missions that take turns, a session each (tools/run_rotation.sh)
+ROTATION="$MISSION"
+MISSIONS=()
+for m in $ROTATION; do
+	resolve_mission "$m"
+	[ "$GAME" = stable ] || { echo "the VPS runs the stable server; $MISSION is GAME=$GAME" >&2; exit 1; }
+	MISSIONS+=("$MISSION")
+done
+MISSION="${MISSIONS[*]}"
 
 # a "local" mod that isn't on the Workshop yet would make the public server unjoinable
 # through the launcher (it can't fetch the mod), so refuse to ship such a mods.txt. Server-side
 # mods are exempt: players never download them.
-while read -r id name kind; do
-	[ "$id" = local ] || continue
-	[ "$kind" = server ] && continue
-	[ -s "$PROJECT_DIR/mods/${name#@}/workshop.id" ] || { echo "$name is in $MISSION/mods.txt but has no mods/${name#@}/workshop.id - publish it first (tools/workshop_publish.sh), or take it out of mods.txt" >&2; exit 1; }
-done < "$PROJECT_DIR/missions/$MISSION/mods.txt"
+for m in "${MISSIONS[@]}"; do
+	while read -r id name kind; do
+		[ "$id" = local ] || continue
+		[ "$kind" = server ] && continue
+		[ -s "$PROJECT_DIR/mods/${name#@}/workshop.id" ] || { echo "$name is in $m/mods.txt but has no mods/${name#@}/workshop.id - publish it first (tools/workshop_publish.sh), or take it out of mods.txt" >&2; exit 1; }
+	done < "$PROJECT_DIR/missions/$m/mods.txt"
+done
 
 REMOTE=/opt/dayz
 # everything on the box belongs to the dayz user; without --chown rsync (as root) would
@@ -36,13 +45,17 @@ $RSYNC --exclude 'profiles/' --exclude 'mpmissions/*/storage_*' --exclude 'mpmis
 	"$SERVER_DIR/" "$VPS:$REMOTE/steamapps/common/DayZServer/"
 
 echo "==> mods for $MISSION"
-if [ -f "$PROJECT_DIR/missions/$MISSION/mods.txt" ]; then
+declare -A shipped=()
+for m in "${MISSIONS[@]}"; do
+	[ -f "$PROJECT_DIR/missions/$m/mods.txt" ] || continue
 	while read -r id name kind; do
 		case "$id" in ""|\#*|local) continue ;; esac
+		[ -n "${shipped[$id]:-}" ] && continue
+		shipped[$id]=1
 		echo "    $name ($id)"
 		$RSYNC "$WORKSHOP_DIR/$id/" "$VPS:$REMOTE/steamapps/workshop/content/221100/$id/"
-	done < "$PROJECT_DIR/missions/$MISSION/mods.txt"
-fi
+	done < "$PROJECT_DIR/missions/$m/mods.txt"
+done
 
 echo "==> project (with the signed builds of our own mods)"
 # NO_BUILD=1 ships build/ as it is (rebuilding overwrites PBOs a running local server has open)

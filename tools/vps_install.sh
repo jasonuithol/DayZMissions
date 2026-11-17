@@ -31,7 +31,7 @@ MOTD="$MOTD"
 RCON_PASSWORD="$RCON_PASSWORD"
 RCON_PORT=${RCON_PORT:-2306}
 SETUP=$SETUP
-MISSION=$MISSION
+MISSION="$MISSION"
 ENV
 chmod 600 $REMOTE/vps.env
 
@@ -45,7 +45,8 @@ Wants=network-online.target
 User=dayz
 WorkingDirectory=$REMOTE/DayZMissions
 EnvironmentFile=$REMOTE/vps.env
-ExecStart=$REMOTE/DayZMissions/tools/run_server.sh $MISSION
+# one mission, or several taking turns a session each (tools/run_rotation.sh)
+ExecStart=$REMOTE/DayZMissions/tools/run_rotation.sh $MISSION
 Restart=always
 RestartSec=20
 LimitNOFILE=100000

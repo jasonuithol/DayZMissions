@@ -39,8 +39,10 @@ fi
 
 systemctl stop dayz.service
 if [ "$WHAT" = wipe ]; then
-	rm -rf $REMOTE/steamapps/common/DayZServer/mpmissions/$MISSION.*/storage_* \
-	       $REMOTE/steamapps/common/DayZServer/mpmissions/$MISSION/storage_*
+	for m in $MISSION; do   # every mission in a rotation
+		rm -rf $REMOTE/steamapps/common/DayZServer/mpmissions/$m.*/storage_* \
+		       $REMOTE/steamapps/common/DayZServer/mpmissions/$m/storage_*
+	done
 	echo "wiped persistence"
 fi
 systemctl start dayz.service
