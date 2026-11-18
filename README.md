@@ -137,6 +137,19 @@ generates Nasdara-aware AI patrols and airdrops by itself, so `expansion/setting
 plus the Hand Truck and Molotov entries in `custom/`. Mods: the `roles` list plus Expansion Book, Name
 Tags, Hand Truck and Molotov.
 
+It also loads the main **DayZ-Expansion** mod (2116151222, since 2026-11-18) for its killfeed: the switch
+is in Core's `NotificationSettings.json` (`EnableKillFeed`, one flag per cause of death), but only
+this mod reads it. Its other features are on with Expansion's defaults - every third street lamp lit
+all night, the death screen with your life's stats, the player list, autorun and earplug keybinds -
+except the Expansion logo and intro scene in the main menu (`UseExpansionMainMenuLogo` /
+`UseExpansionMainMenuIntroScene` 0 in the server's `profiles/ExpansionMod/Settings/GeneralSettings.json`,
+which is shared by every mission on the box). A client only gets those once it has joined; until
+then it uses Expansion's defaults, so a game started with the mods shows the Expansion menu until
+you join. The battle royale missions (all three maps) load it too, with the same file. Its "Mapping"
+(the reworked Chernarus: about 50 map edits, most with collision) is empty in that file, because it
+was generated on Nasdara; Expansion only refills it when upgrading an older file, so Chernarus
+stays as vanilla. A fresh profile started on Chernarus would get the edits - copy the file back.
+
 ### roles-exp.chernarusplus (1.30 Experimental)
 The same roles on 1.30, without the cars. 1.30 has motorbikes but, as of 2026-09-23, also
 zombie attacks that land from where the attack started and doors whose interaction point is
@@ -221,8 +234,8 @@ it (`MISSION` needs the full name: a bare `roles` resolves to Chernarus):
 
 | Setup | Mission | What |
 |---|---|---|
-| `uber-everything` | `roles.nasdara` | the spawn roles, Expansion vehicles, helicopters, AI and airdrops, Vehicle Shooting and all our mods; persistent |
-| `battle-royale` | `battleroyale.nasdara` | solo rounds from `~/Projects/DayZBattleRoyale` (lobby, shrinking circle, supply drops) |
+| `uber-everything` | `roles.nasdara` | the spawn roles, Expansion vehicles, helicopters, AI, airdrops and killfeed, Vehicle Shooting and all our mods; persistent |
+| `battle-royale` | `battleroyale.nasdara` | solo rounds from `~/Projects/DayZBattleRoyale` (lobby, shrinking circle, supply drops, killfeed) |
 
 `SETUP=` in `tools/vps.conf` names the one the VPS runs. `tools/vps_switch.sh` lists them
 and shows which one is live; `tools/vps_switch.sh <setup>` switches (refusing while anyone is on,

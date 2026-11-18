@@ -7,6 +7,9 @@
 2545327648 @DabsFramework
 2116157322 @DayZ-Expansion-Licensed
 2291785308 @DayZ-Expansion-Core
+# the main Expansion mod: the killfeed (NotificationSettings.json), death screen, player list,
+# street lamps, autorun and earplugs (GeneralSettings.json, logo and intro scene off)
+2116151222 @DayZ-Expansion
 2572324799 @DayZ-Expansion-Book
 2576460232 @DayZ-Expansion-Name-Tags
 2792982069 @DayZ-Expansion-AI
