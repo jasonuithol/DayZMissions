@@ -13,18 +13,21 @@ setup_mods "$SERVER_DIR" 1
 
 cd "$SERVER_DIR"
 
-# VERIFY_SIGNATURES in mission.conf (needed for our own unsigned mods), or any of
+# VERIFY_SIGNATURES or TIME_ACCELERATION in mission.conf (the first needed for our own
+# unsigned mods; the second the game clock's speed, day and night, 1 = real time), or any of
 # SERVER_NAME / SERVER_PASSWORD / ADMIN_PASSWORD / QUERY_PORT / MOTD in the environment
 # (the VPS), get the mission its own copy of the server config; serverDZ.cfg is left
 # alone. MOTD is one or more lines separated by "|", shown in turn every 5 minutes.
 CONFIG=serverDZ.cfg
-if [ -n "$VERIFY_SIGNATURES$SERVER_NAME$SERVER_PASSWORD$ADMIN_PASSWORD$QUERY_PORT$MOTD" ]; then
+if [ -n "$VERIFY_SIGNATURES$TIME_ACCELERATION$SERVER_NAME$SERVER_PASSWORD$ADMIN_PASSWORD$QUERY_PORT$MOTD" ]; then
 	CONFIG="serverDZ.${MISSION%%.*}.cfg"
 	sed -E \
 		-e "s/^verifySignatures *= *[0-9]+;/verifySignatures = ${VERIFY_SIGNATURES:-2};/" \
 		${SERVER_NAME:+-e "s/^hostname *= *\"[^\"]*\";/hostname = \"$SERVER_NAME\";/"} \
 		${SERVER_PASSWORD+-e "s/^password *= *\"[^\"]*\";/password = \"$SERVER_PASSWORD\";/"} \
 		${ADMIN_PASSWORD:+-e "s/^passwordAdmin *= *\"[^\"]*\";/passwordAdmin = \"$ADMIN_PASSWORD\";/"} \
+		${TIME_ACCELERATION:+-e "s/^serverTimeAcceleration *= *[0-9.]+;/serverTimeAcceleration=$TIME_ACCELERATION;/"} \
+		${TIME_ACCELERATION:+-e "s/^serverNightTimeAcceleration *= *[0-9.]+;/serverNightTimeAcceleration=1;/"} \
 		serverDZ.cfg > "$CONFIG"
 	grep -q "^steamQueryPort" "$CONFIG" || printf '\nsteamQueryPort = %s;\n' "${QUERY_PORT:-27016}" >> "$CONFIG"
 	if [ -n "$MOTD" ]; then
