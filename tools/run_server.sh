@@ -18,8 +18,10 @@ cd "$SERVER_DIR"
 # SERVER_NAME / SERVER_PASSWORD / ADMIN_PASSWORD / QUERY_PORT / MOTD in the environment
 # (the VPS), get the mission its own copy of the server config; serverDZ.cfg is left
 # alone. MOTD is one or more lines separated by "|", shown in turn every 5 minutes.
+# NETWORK_RANGE_NEAR: the metres within which a player's game is sent the items lying about
+# (the game's own default when unset: 150).
 CONFIG=serverDZ.cfg
-if [ -n "$VERIFY_SIGNATURES$TIME_ACCELERATION$SERVER_NAME$SERVER_PASSWORD$ADMIN_PASSWORD$QUERY_PORT$MOTD" ]; then
+if [ -n "$VERIFY_SIGNATURES$TIME_ACCELERATION$SERVER_NAME$SERVER_PASSWORD$ADMIN_PASSWORD$QUERY_PORT$MOTD$NETWORK_RANGE_NEAR" ]; then
 	CONFIG="serverDZ.${MISSION%%.*}.cfg"
 	sed -E \
 		-e "s/^verifySignatures *= *[0-9]+;/verifySignatures = ${VERIFY_SIGNATURES:-2};/" \
@@ -30,6 +32,10 @@ if [ -n "$VERIFY_SIGNATURES$TIME_ACCELERATION$SERVER_NAME$SERVER_PASSWORD$ADMIN_
 		${TIME_ACCELERATION:+-e "s/^serverNightTimeAcceleration *= *[0-9.]+;/serverNightTimeAcceleration=1;/"} \
 		serverDZ.cfg > "$CONFIG"
 	grep -q "^steamQueryPort" "$CONFIG" || printf '\nsteamQueryPort = %s;\n' "${QUERY_PORT:-27016}" >> "$CONFIG"
+	if [ -n "$NETWORK_RANGE_NEAR" ]; then
+		sed -i -E '/^networkRangeNear *=/d' "$CONFIG"
+		printf '\nnetworkRangeNear = %s;\n' "$NETWORK_RANGE_NEAR" >> "$CONFIG"
+	fi
 	if [ -n "$MOTD" ]; then
 		sed -i -E '/^motd(Interval)? *=|^motd\[\]/d' "$CONFIG"
 		printf '\nmotd[] = { "%s" };\nmotdInterval = 300;\n' "$(echo "$MOTD" | sed 's/"/\\"/g; s/|/", "/g')" >> "$CONFIG"
